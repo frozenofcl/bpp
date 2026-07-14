@@ -1,0 +1,76 @@
+// B++ Example: Error Handling & Propagation
+// Demonstrates Result/Option, the ? operator, and catch clause fallback.
+
+struct Config {
+    port: int,
+    db_url: string,
+}
+
+// Emulates a database operation that can fail
+fn connect_to_db(url: string) -> Result[bool, string] {
+    if url == "" {
+        return Err("Database URL cannot be empty")
+    }
+    return Ok(true)
+}
+
+// Function using the '?' operator for propagation
+fn initialize_app(db_url: string) -> Result[Config, string] {
+    // If connect_to_db returns Err, the error is immediately returned from initialize_app
+    connect_to_db(db_url)? 
+    
+    return Ok(Config {
+        port: 8080,
+        db_url: db_url,
+    })
+}
+
+// Helper to simulate looking up settings, returning Option
+fn get_env_variable(name: string) -> Option[string] {
+    return if name == "DB_URL" {
+        Option.Some("postgres://localhost:5432/main")
+    } else {
+        Option.None
+    }
+}
+
+fn main() {
+    // 1. Using the catch clause for easy fallbacks
+    // The expression inside catch is evaluated only if the left side returns an error or is None.
+    let url = get_env_variable("DB_URL") catch {
+        "sqlite://default.db" // Fallback value
+    }
+    println("Database URL chosen: {url}")
+
+    // Fetching non-existent env variable falls back to default
+    let api_key = get_env_variable("API_KEY") catch {
+        "DEFAULT_MOCK_KEY"
+    }
+    println("API Key: {api_key}")
+
+    // 2. Handling errors with match
+    println("\nInitializing App with valid DB:")
+    let config_res = initialize_app("postgres://localhost:5432/db")
+    match config_res {
+        Ok(cfg) => println("Initialization success! Running on port {cfg.port}"),
+        Err(err) => println("Initialization failed: {err}"),
+    }
+
+    println("\nInitializing App with invalid DB:")
+    let bad_config_res = initialize_app("")
+    match bad_config_res {
+        Ok(cfg) => println("Initialization success! Running on port {cfg.port}"),
+        Err(err) => println("Initialization failed: {err}"),
+    }
+
+    // 3. catch with error binding
+    println("\nInline handling with error binding:")
+    let final_config = initialize_app("") catch err {
+        println("Caught error: '{err}'. Substituting safe default config.")
+        Config {
+            port: 3000,
+            db_url: "sqlite://fallback.db",
+        }
+    }
+    println("Resulting config port: {final_config.port}")
+}

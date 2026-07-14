@@ -1,0 +1,75 @@
+// B++ Example: Structured Concurrency & Actors
+// Demonstrates async/await syntax and thread-safe actor-based state.
+
+import time
+
+// A basic async function simulating network latency
+async fn fetch_user_name(id: int) -> Result[string, string] {
+    // Simulating delay without blocking threads
+    time.sleep_ms(500).await
+    
+    return if id == 101 {
+        Ok("Alice Smith")
+    } else {
+        Err("User not found")
+    }
+}
+
+// Actors encapsulate private state and process calls sequentially
+actor BankAccount {
+    mut owner: string
+    mut balance: float = 0.0
+
+    export fn new(owner: string, initial_deposit: float) -> Self {
+        return BankAccount {
+            owner: owner,
+            balance: initial_deposit,
+        }
+    }
+
+    export fn deposit(mut self, amount: float) {
+        self.balance += amount
+        println("[Account for {self.owner}]: Deposited {amount}. Current: {self.balance}")
+    }
+
+    export fn withdraw(mut self, amount: float) -> Result[float, string] {
+        if self.balance < amount {
+            return Err("Insufficient funds")
+        }
+        self.balance -= amount
+        println("[Account for {self.owner}]: Withdrew {amount}. Current: {self.balance}")
+        return Ok(amount)
+    }
+
+    export fn get_balance(self) -> float {
+        return self.balance
+    }
+}
+
+async fn main() -> Result[nil, string] {
+    println("1. Demonstrating Async/Await:")
+    let name_result = fetch_user_name(101).await
+    match name_result {
+        Ok(name) => println("Fetched username: {name}"),
+        Err(err) => println("Error: {err}"),
+    }
+
+    println("\n2. Demonstrating Actors:")
+    // Instantiate the actor
+    let mut account = BankAccount("John Doe", 500.0)
+
+    // Actor methods are asynchronous by default and require 'await'
+    // This serializes messages sent to the actor, preventing race conditions.
+    account.deposit(250.0).await
+    
+    let withdrawal = account.withdraw(100.0).await
+    match withdrawal {
+        Ok(amt) => println("Withdrawal successful! Got {amt}"),
+        Err(err) => println("Withdrawal failed: {err}"),
+    }
+
+    let final_balance = account.get_balance().await
+    println("Final balance: {final_balance}")
+
+    return Ok(nil)
+}

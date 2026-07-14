@@ -1,0 +1,182 @@
+(* ========================================== *)
+(* B++ Formal EBNF Grammar Specification       *)
+(* ========================================== *)
+
+Program             ::= Item*
+
+Item                ::= ExportDirective? ( Import | Function | Struct | Enum | Actor )
+
+ExportDirective     ::= "export"
+
+(* Module System *)
+Import              ::= "import" ModulePath ( "::" "{" ImportList "}" | "as" Identifier )?
+ModulePath          ::= Identifier ( "." Identifier )*
+ImportList          ::= Identifier ( "," Identifier )*
+
+(* Functions *)
+Function            ::= AsyncDirective? "fn" Identifier "(" ParameterList? ")" ReturnType? Block
+AsyncDirective      ::= "async"
+ReturnType          ::= "->" Type
+ParameterList       ::= Parameter ( "," Parameter )*
+Parameter           ::= "mut"? Identifier ":" "inout"? Type
+
+(* Structures *)
+Struct              ::= "struct" Identifier "{" StructFieldList? "}"
+StructFieldList     ::= StructField ( "," StructField )*
+StructField         ::= "mut"? Identifier ":" Type
+
+(* Enums *)
+Enum                ::= "enum" Identifier "{" EnumVariantList? "}"
+EnumVariantList     ::= EnumVariant ( "," EnumVariant )*
+EnumVariant         ::= Identifier ( "(" TypeList ")" )?
+TypeList            ::= Type ( "," Type )*
+
+(* Actors *)
+Actor               ::= "actor" Identifier "{" ActorFieldOrMethod* "}"
+ActorFieldOrMethod  ::= ExportDirective? ( Function | ActorField )
+ActorField          ::= "mut"? Identifier ":" Type ( "=" Expression )?
+
+(* Type System *)
+Type                ::= PrimitiveType
+                      | GenericType
+                      | CustomType
+                      | ArrayType
+                      | SliceType
+                      | TupleType
+                      | NilType
+
+PrimitiveType       ::= "int" | "int8" | "int16" | "int32" | "int64"
+                      | "uint" | "uint8" | "uint16" | "uint32" | "uint64" | "byte"
+                      | "float" | "float32" | "float64"
+                      | "bool" | "char" | "string"
+                      | "usize" | "isize"
+
+GenericType         ::= Identifier "[" TypeList "]"
+CustomType          ::= Identifier
+ArrayType           ::= "[" Type ";" IntegerLiteral "]"
+SliceType           ::= "[" Type "]"
+TupleType           ::= "(" TypeList ")"
+NilType             ::= "nil"
+
+(* Statements *)
+Statement           ::= LetStatement
+                      | AssignStatement
+                      | WhileStatement
+                      | LoopStatement
+                      | ForStatement
+                      | ReturnStatement
+                      | BreakStatement
+                      | ContinueStatement
+                      | SortStatement
+                      | RemoveStatement
+                      | UpdateStatement
+                      | ExpressionStatement
+
+LetStatement        ::= "let" "mut"? Identifier ( ":" Type )? ( "=" Expression )?
+AssignStatement     ::= Expression AssignOp Expression
+AssignOp            ::= "=" | "+=" | "-=" | "*=" | "/="
+
+WhileStatement      ::= "while" Expression Block
+LoopStatement       ::= "loop" Block
+ForStatement        ::= "for" Identifier "in" Expression Block
+
+ReturnStatement     ::= "return" Expression?
+BreakStatement      ::= "break"
+ContinueStatement   ::= "continue"
+
+(* Intent-First Statements *)
+SortStatement       ::= "sort" Expression ( "by" Identifier )? ( "asc" | "desc" )?
+RemoveStatement     ::= "remove" Expression "where" Expression
+UpdateStatement     ::= "update" Expression "where" Expression "set" UpdateAssignmentList
+UpdateAssignmentList::= UpdateAssignment ( "," UpdateAssignment )*
+UpdateAssignment    ::= Identifier "=" Expression
+
+ExpressionStatement ::= Expression
+
+(* Expressions *)
+Expression          ::= CatchExpression
+
+CatchExpression     ::= LogicalOrExpression ( "catch" Identifier? Block )?
+
+LogicalOrExpression ::= LogicalAndExpression ( "||" LogicalAndExpression )*
+LogicalAndExpression::= BitOrExpression ( "&&" BitOrExpression )*
+BitOrExpression     ::= BitXorExpression ( "|" BitXorExpression )*
+BitXorExpression    ::= BitAndExpression ( "^" BitAndExpression )*
+BitAndExpression    ::= EqualityExpression ( "&" EqualityExpression )*
+
+EqualityExpression  ::= ComparisonExpression ( ( "==" | "!=" ) ComparisonExpression )*
+ComparisonExpression::= ShiftExpression ( ( "<" | "<=" | ">" | ">=" ) ShiftExpression )*
+ShiftExpression     ::= TermExpression ( ( "<<" | ">>" ) TermExpression )*
+TermExpression      ::= FactorExpression ( ( "+" | "-" ) FactorExpression )*
+FactorExpression    ::= UnaryExpression ( ( "*" | "/" | "%" ) UnaryExpression )*
+
+UnaryExpression     ::= ( "-" | "!" | "mut" | "await" ) UnaryExpression
+                      | PostfixExpression
+
+PostfixExpression   ::= PrimaryExpression ( PostfixOp )*
+PostfixOp           ::= "?"
+                      | "." "await"
+                      | "." Identifier
+                      | "(" ArgumentList? ")"
+                      | "[" Expression "]"
+
+PrimaryExpression   ::= Identifier
+                      | Literal
+                      | TupleExpression
+                      | ArrayExpression
+                      | StructInitExpression
+                      | FindExpression
+                      | MatchExpression
+                      | IfExpression
+                      | ClosureExpression
+                      | Block
+
+Literal             ::= IntegerLiteral
+                      | FloatLiteral
+                      | StringLiteral
+                      | CharLiteral
+                      | BooleanLiteral
+                      | "nil"
+
+TupleExpression     ::= "(" ExpressionList? ")"
+ExpressionList      ::= Expression ( "," Expression )*
+
+ArrayExpression     ::= "[" ExpressionList? "]"
+
+StructInitExpression::= Identifier "{" StructInitFieldList? "}"
+StructInitFieldList ::= StructInitField ( "," StructInitField )*
+StructInitField     ::= Identifier ":" Expression
+
+FindExpression      ::= "find" "all"? Identifier "in" Expression "where" Expression
+
+MatchExpression     ::= "match" Expression "{" MatchArmList? "}"
+MatchArmList        ::= MatchArm ( "," MatchArm )*
+MatchArm            ::= Pattern "=>" Expression
+
+IfExpression        ::= "if" Expression Block ( "else" Block )?
+
+ClosureExpression   ::= "|" ClosureParameterList? "|" Expression
+ClosureParameterList::= ClosureParameter ( "," ClosureParameter )*
+ClosureParameter    ::= "mut"? Identifier
+
+Block               ::= "{" Statement* Expression? "}"
+
+(* Patterns *)
+Pattern             ::= WildcardPattern
+                      | IdentifierPattern
+                      | EnumPattern
+                      | LiteralPattern
+
+WildcardPattern     ::= "_"
+IdentifierPattern   ::= Identifier
+EnumPattern         ::= ( Identifier "." )? Identifier ( "(" PatternList ")" )?
+PatternList         ::= Pattern ( "," Pattern )*
+LiteralPattern      ::= Literal
+
+(* Lexical Terminals *)
+Identifier          ::= [a-zA-Z_] [a-zA-Z0-9_]*
+IntegerLiteral      ::= [0-9]+ | "0x"[0-9a-fA-F]+ | "0b"[01]+ | "0o"[0-7]+
+FloatLiteral        ::= [0-9]+ "." [0-9]+ ( "e" [+-]? [0-9]+ )?
+StringLiteral       ::= '"' ( [^"\\] | '\\' . )* '"'
+CharLiteral         ::= "'" ( [^'\\] | '\\' . ) "'"
+BooleanLiteral      ::= "true" | "false"

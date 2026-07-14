@@ -1,0 +1,62 @@
+// B++ Example: Intent-First Queries
+// Demonstrates sorting, searching, updating, and removing values.
+
+struct User {
+    id: int,
+    name: string,
+    age: int,
+    mut is_active: bool,
+}
+
+fn main() {
+    let mut users = [
+        User { id: 1, name: "Alice", age: 25, is_active: true },
+        User { id: 2, name: "Bob", age: 17, is_active: true },
+        User { id: 3, name: "Charlie", age: 30, is_active: false },
+        User { id: 4, name: "Diana", age: 22, is_active: true },
+    ]
+
+    // 1. Sort users by name in ascending order
+    sort users by name asc
+    println("Sorted alphabetically:")
+    for u in users {
+        println("- {u.name} (Age: {u.age})")
+    }
+
+    // 2. Sort users by age descending
+    sort users by age desc
+    println("\nSorted by age descending:")
+    for u in users {
+        println("- {u.name} (Age: {u.age})")
+    }
+
+    // 3. Find a single active user with id == 2
+    let bob = find user in users where user.id == 2
+    match bob {
+        Option.Some(u) => println("\nFound user: {u.name} (Age: {u.age})"),
+        Option.None => println("\nUser with ID 2 not found"),
+    }
+
+    // 4. Find all active users over 20
+    let active_adults = find all u in users where u.is_active && u.age > 20
+    println("\nActive users over 20:")
+    for u in active_adults {
+        println("- {u.name}")
+    }
+
+    // 5. Update users under 18 to be inactive
+    update users where user.age < 18 set is_active = false
+    println("\nUpdated users state. Bob should be inactive:")
+    let updated_bob = find user in users where user.id == 2
+    match updated_bob {
+        Option.Some(u) => println("- Bob's is_active: {u.is_active}"),
+        Option.None => println("- Bob not found"),
+    }
+
+    // 6. Remove inactive users
+    remove users where user.is_active == false
+    println("\nUsers list after removing inactive users:")
+    for u in users {
+        println("- {u.name}")
+    }
+}
