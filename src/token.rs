@@ -1,7 +1,7 @@
 /// Represents a range of source code.
 /// Offsets are 0-indexed byte indices in the source string.
 /// `line` and `column` are 1-indexed for human readability.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Span {
     pub start: usize,
     pub end: usize,

@@ -3,3 +3,7 @@ pub mod lexer;
 pub mod ast;
 pub mod parser;
 pub mod error;
+pub mod hir;
+pub mod lowering;
+pub mod resolver;
+pub mod typecheck;

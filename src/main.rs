@@ -102,11 +102,24 @@ fn process_file(command: &str, filepath: &str) {
             if command == "ast" {
                 println!("{:#?}", program);
             } else {
-                println!("File '{}' parsed successfully! No syntax errors.", filepath);
-                if command == "run" {
-                    println!("Executing program (dry run)... Done.");
-                } else if command == "build" {
-                    println!("Compiling program (dry run)... Done.");
+                // Lower AST to HIR (performs Intent-First Query Desugaring)
+                let mut hir_program = bpp::lowering::lower_program(&program);
+
+                // Run Symbol Scoping and Type Checking on HIR
+                let mut checker = bpp::typecheck::TypeChecker::new(filepath.to_string(), source.clone());
+                match checker.check(&mut hir_program) {
+                    Ok(_) => {
+                        println!("File '{}' parsed and type-checked successfully! No errors.", filepath);
+                        if command == "run" {
+                            println!("Executing program (dry run)... Done.");
+                        } else if command == "build" {
+                            println!("Compiling program (dry run)... Done.");
+                        }
+                    }
+                    Err(diagnostic) => {
+                        eprintln!("{}", diagnostic.render(&source));
+                        process::exit(1);
+                    }
                 }
             }
         }

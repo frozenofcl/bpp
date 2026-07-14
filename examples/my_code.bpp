@@ -1,0 +1,6 @@
+// Write your B++ code here!
+// You can run: cargo run -- run examples/my_code.bpp
+
+fn main() {
+    println("Hello, B++ world!")
+}
