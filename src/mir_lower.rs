@@ -1,7 +1,7 @@
 use std::collections::HashMap;
-use crate::hir::{HirProgram, HirItem, HirStmt, HirExpr, HirFunction, HirParam};
+use crate::hir::{HirProgram, HirItem, HirStmt, HirExpr};
 use crate::mir::{MirProgram, MirBody, BasicBlock, MirStatement, MirTerminator, MirVar, MirOperand, MirRvalue, ConstValue};
-use crate::ast::{Type, PrimitiveType, BinaryOp, UnaryOp, AssignOp};
+use crate::ast::{Type, PrimitiveType, BinaryOp, AssignOp};
 
 pub struct MirLowerer {
     body: MirBody,
@@ -261,7 +261,7 @@ impl MirLowerer {
             HirExpr::NilLiteral(_, span) => {
                 Ok(MirOperand::Constant(ConstValue::Nil, Type::None(*span)))
             }
-            HirExpr::Identifier(name, ty, span) => {
+            HirExpr::Identifier(name, ty, _span) => {
                 if let Some(var) = self.var_map.get(name) {
                     Ok(MirOperand::Copy(var.clone()))
                 } else {
@@ -269,20 +269,20 @@ impl MirLowerer {
                     Ok(MirOperand::Constant(ConstValue::String(name.clone()), ty.clone()))
                 }
             }
-            HirExpr::Binary(op, lhs, rhs, ty, span) => {
+            HirExpr::Binary(op, lhs, rhs, ty, _span) => {
                 let l_op = self.lower_expr(lhs)?;
                 let r_op = self.lower_expr(rhs)?;
                 let temp = self.new_temp(ty.clone());
                 self.push_statement(MirStatement::Assign(temp.clone(), MirRvalue::BinaryOp(op.clone(), l_op, r_op)));
                 Ok(MirOperand::Move(temp))
             }
-            HirExpr::Unary(op, inner, ty, span) => {
+            HirExpr::Unary(op, inner, ty, _span) => {
                 let inner_op = self.lower_expr(inner)?;
                 let temp = self.new_temp(ty.clone());
                 self.push_statement(MirStatement::Assign(temp.clone(), MirRvalue::UnaryOp(op.clone(), inner_op)));
                 Ok(MirOperand::Move(temp))
             }
-            HirExpr::Tuple(exprs, ty, span) => {
+            HirExpr::Tuple(exprs, ty, _span) => {
                 let mut ops = Vec::new();
                 for e in exprs {
                     ops.push(self.lower_expr(e)?);
@@ -291,7 +291,7 @@ impl MirLowerer {
                 self.push_statement(MirStatement::Assign(temp.clone(), MirRvalue::Tuple(ops)));
                 Ok(MirOperand::Move(temp))
             }
-            HirExpr::Array(exprs, ty, span) => {
+            HirExpr::Array(exprs, ty, _span) => {
                 let mut ops = Vec::new();
                 for e in exprs {
                     ops.push(self.lower_expr(e)?);
@@ -300,7 +300,7 @@ impl MirLowerer {
                 self.push_statement(MirStatement::Assign(temp.clone(), MirRvalue::Array(ops)));
                 Ok(MirOperand::Move(temp))
             }
-            HirExpr::StructInit { name, fields, ty, span } => {
+            HirExpr::StructInit { name, fields, ty, .. } => {
                 let mut f_ops = Vec::new();
                 for (f_name, f_expr) in fields {
                     f_ops.push((f_name.clone(), self.lower_expr(f_expr)?));
@@ -353,7 +353,7 @@ impl MirLowerer {
                 self.current_block = join_bb;
                 Ok(MirOperand::Move(temp))
             }
-            HirExpr::Call(callee, args, ty, span) => {
+            HirExpr::Call(callee, args, ty, _span) => {
                 let callee_op = self.lower_expr(callee)?;
                 let mut arg_ops = Vec::new();
                 for arg in args {
@@ -363,26 +363,26 @@ impl MirLowerer {
                 self.push_statement(MirStatement::Assign(temp.clone(), MirRvalue::Call(callee_op, arg_ops)));
                 Ok(MirOperand::Move(temp))
             }
-            HirExpr::MemberAccess(base, field, ty, span) => {
+            HirExpr::MemberAccess(base, field, ty, _span) => {
                 let base_op = self.lower_expr(base)?;
                 let temp = self.new_temp(ty.clone());
                 self.push_statement(MirStatement::Assign(temp.clone(), MirRvalue::MemberAccess(base_op, field.clone())));
                 Ok(MirOperand::Move(temp))
             }
-            HirExpr::Index(base, index, ty, span) => {
+            HirExpr::Index(base, index, ty, _span) => {
                 let base_op = self.lower_expr(base)?;
                 let index_op = self.lower_expr(index)?;
                 let temp = self.new_temp(ty.clone());
                 self.push_statement(MirStatement::Assign(temp.clone(), MirRvalue::BinaryOp(BinaryOp::Add, base_op, index_op))); // Simplification
                 Ok(MirOperand::Move(temp))
             }
-            HirExpr::Try(inner, ty, span) => {
+            HirExpr::Try(inner, ty, _span) => {
                 let inner_op = self.lower_expr(inner)?;
                 let temp = self.new_temp(ty.clone());
                 self.push_statement(MirStatement::Assign(temp.clone(), MirRvalue::Use(inner_op)));
                 Ok(MirOperand::Move(temp))
             }
-            HirExpr::Await(inner, ty, span) => {
+            HirExpr::Await(inner, ty, _span) => {
                 let inner_op = self.lower_expr(inner)?;
                 let temp = self.new_temp(ty.clone());
                 self.push_statement(MirStatement::Assign(temp.clone(), MirRvalue::Use(inner_op)));
@@ -418,8 +418,8 @@ impl MirLowerer {
                 self.current_block = join_bb;
                 Ok(MirOperand::Move(temp))
             }
-            HirExpr::Match(val, arms, ty, span) => {
-                let val_op = self.lower_expr(val)?;
+            HirExpr::Match(val, arms, ty, _span) => {
+                let _val_op = self.lower_expr(val)?;
                 let temp = self.new_temp(ty.clone());
                 let join_bb = self.new_block();
 

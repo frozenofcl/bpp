@@ -1,7 +1,6 @@
-use std::collections::HashMap;
-use crate::ast::{Type, PrimitiveType, BinaryOp, UnaryOp, AssignOp, Pattern, LiteralPattern};
+use crate::ast::{Type, PrimitiveType, BinaryOp, UnaryOp, AssignOp, Pattern};
 use crate::hir::{
-    HirProgram, HirItem, HirStmt, HirExpr, HirMatchArm, HirStructField, HirEnumVariant, HirFunction, HirParam
+    HirProgram, HirItem, HirStmt, HirExpr, HirMatchArm, HirFunction
 };
 use crate::resolver::{Resolver, SymbolKind};
 use crate::token::Span;
@@ -213,7 +212,7 @@ impl TypeChecker {
             HirStmt::Expr(expr, _) => {
                 self.check_expr(expr)?;
             }
-            HirStmt::While { condition, body, span } => {
+            HirStmt::While { condition, body, .. } => {
                 let cond_type = self.check_expr(condition)?;
                 if !self.is_boolean(&cond_type) {
                     return Err(Diagnostic::new(
@@ -734,7 +733,7 @@ impl TypeChecker {
                 *ty = field_type.clone();
                 ty.clone()
             }
-            HirExpr::Index(base, index, ty, span) => {
+            HirExpr::Index(base, index, ty, _span) => {
                 let base_type = self.check_expr(base)?;
                 let idx_type = self.check_expr(index)?;
 
@@ -769,7 +768,7 @@ impl TypeChecker {
                 *ty = elem_type.clone();
                 ty.clone()
             }
-            HirExpr::Try(inner, ty, span) => {
+            HirExpr::Try(inner, ty, _span) => {
                 let inner_type = self.check_expr(inner)?;
                 // Returns the success value type wrapped inside Option/Result
                 let ok_type = match &inner_type {
@@ -781,7 +780,7 @@ impl TypeChecker {
                 *ty = ok_type.clone();
                 ty.clone()
             }
-            HirExpr::Await(inner, ty, span) => {
+            HirExpr::Await(inner, ty, _span) => {
                 let inner_type = self.check_expr(inner)?;
                 // Resolves async task type. For simplicity, returns inner type
                 *ty = inner_type.clone();
@@ -889,7 +888,7 @@ impl TypeChecker {
                 *ty = out_type.clone();
                 ty.clone()
             }
-            HirExpr::Mut(inner, ty, span) => {
+            HirExpr::Mut(inner, ty, _span) => {
                 let inner_type = self.check_expr(inner)?;
                 *ty = inner_type.clone();
                 ty.clone()
@@ -921,7 +920,7 @@ impl TypeChecker {
                 // Expects closure argument T -> bool
                 if !args.is_empty() {
                     let closure = &mut args[0];
-                    if let HirExpr::Closure { params, body, .. } = closure {
+                    if let HirExpr::Closure { params, .. } = closure {
                         // Set parameter types of filter closure
                         if !params.is_empty() {
                             params[0].2 = elem_type.clone();
@@ -935,7 +934,7 @@ impl TypeChecker {
                 // Expects closure argument (T, T) -> int
                 if !args.is_empty() {
                     let closure = &mut args[0];
-                    if let HirExpr::Closure { params, body, .. } = closure {
+                    if let HirExpr::Closure { params, .. } = closure {
                         for p in params.iter_mut() {
                             p.2 = elem_type.clone();
                         }

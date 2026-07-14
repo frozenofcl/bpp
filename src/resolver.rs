@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 use crate::ast::Type;
-use crate::hir::{HirProgram, HirItem, HirStmt, HirExpr, HirFunction, HirParam};
+use crate::hir::{HirProgram, HirItem};
 use crate::token::Span;
 use crate::error::{Diagnostic, ErrorCode};
 
