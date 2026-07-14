@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.3.0] - 2026-07-14
+
+### Added
+- **Mid-Level IR (MIR) representation**: Structures in `src/mir.rs` representing Basic Blocks, Statement Assignments, and Jump/Branch Terminators.
+- **HIR-to-MIR translation pass**: SSA translation in `src/mir_lower.rs` flattening expressions and loops into basic blocks.
+- **`bpp mir` command**: CLI visualization subcommand in `src/main.rs` printing the formatted CFG for user code.
+- **Automated MIR tests**: Unit test checking valid SSA generation.
+
+## [0.2.0] - 2026-07-14
+
+### Added
+- **High-Level IR (HIR) compilation target**: Added desugared tree structures in `src/hir.rs` mapping type annotations.
+- **Intent-First Query Desugaring**: Translator in `src/lowering.rs` lowering query statements to standard library closures.
+- **Lexical Symbol Scoping**: Resolver in `src/resolver.rs` checking identifier definitions, nesting, and pre-registering standard collections.
+- **Semantic Type Checker**: Bidirectional inference type validation in `src/typecheck.rs` enforcing pattern exhaustiveness, constructor parameters matching, and self-receiver mapping.
+
 ## [0.1.0] - 2026-07-14
 
 ### Added

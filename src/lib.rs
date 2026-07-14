@@ -7,3 +7,5 @@ pub mod hir;
 pub mod lowering;
 pub mod resolver;
 pub mod typecheck;
+pub mod mir;
+pub mod mir_lower;

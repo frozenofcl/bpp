@@ -23,7 +23,7 @@ fn main() {
             }
             create_new_project(&args[2]);
         }
-        "ast" | "run" | "build" => {
+        "ast" | "run" | "build" | "mir" => {
             if args.len() < 3 {
                 println!("Error: Please specify a B++ source file.");
                 println!("Usage: bpp {} <file.bpp>", command);
@@ -49,6 +49,7 @@ fn print_usage() {
     println!("  bpp ast <file.bpp>       Parse file and print its Abstract Syntax Tree (AST)");
     println!("  bpp run <file.bpp>       Run a B++ file (currently parses and validates)");
     println!("  bpp build <file.bpp>     Compile a B++ file to native executable (currently parses)");
+    println!("  bpp mir <file.bpp>       Parse, typecheck, and print lowered MIR basic blocks");
 }
 
 fn create_new_project(name: &str) {
@@ -114,6 +115,35 @@ fn process_file(command: &str, filepath: &str) {
                             println!("Executing program (dry run)... Done.");
                         } else if command == "build" {
                             println!("Compiling program (dry run)... Done.");
+                        } else if command == "mir" {
+                            match bpp::mir_lower::MirLowerer::lower_program(&hir_program) {
+                                Ok(mir_program) => {
+                                    println!("File '{}' lowered to MIR successfully:", filepath);
+                                    for (name, body) in mir_program.functions {
+                                        println!("\nfn {}() {{", name);
+                                        for (local, ty) in &body.locals {
+                                            println!("    let {}: {:?}", local, ty);
+                                        }
+                                        println!();
+                                        for (bb_idx, bb) in body.basic_blocks.iter().enumerate() {
+                                            println!("  bb{}:", bb_idx);
+                                            for stmt in &bb.statements {
+                                                println!("    {}", stmt);
+                                            }
+                                            if let Some(term) = &bb.terminator {
+                                                println!("    {}", term);
+                                            } else {
+                                                println!("    (no terminator);");
+                                            }
+                                        }
+                                        println!("}}");
+                                    }
+                                }
+                                Err(err) => {
+                                    eprintln!("Error lowering to MIR: {}", err);
+                                    process::exit(1);
+                                }
+                            }
                         }
                     }
                     Err(diagnostic) => {
