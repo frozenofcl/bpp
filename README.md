@@ -113,3 +113,18 @@ Intermediate Representation (IR) → LLVM → Native Executable
 | **3** | Standard Library (io, math, string, collections, time, fs, network, json, http, crypto) | Planned |
 | **4** | Package Manager (bpkg) | Planned |
 | **5** | Developer Tools (fmt, lint, test, doc) | Planned |
+
+
+<hr>
+
+<p align="center">
+  <a href="https://frozenn.in">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/frozenofcl/Archive/main/frozen-dark.svg">
+      <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/frozenofcl/Archive/main/frozen-light.svg">
+      <img alt="Frozen" src="https://raw.githubusercontent.com/frozenofcl/Archive/main/frozen-light.svg">
+    </picture>
+  </a>
+</p>
+
+<hr>
